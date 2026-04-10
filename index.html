@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retribuciones por Cargos Académicos — Portal de Transparencia UCM</title>
+<meta name="description" content="Complemento específico por cargo académico del PDI Funcionario de la Universidad Complutense de Madrid. Portal de Transparencia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --rojo: #b71234;
+  --rojo-dk: #8b0d27;
+  --rojo-lt: #f5e6ea;
+  --rojo-pale: #fef7f8;
+  --negro: #1a1a1a;
+  --gris: #4b5563;
+  --gris-m: #6b7280;
+  --gris-c: #f3f4f6;
+  --borde: #e5e7eb;
+  --blanco: #ffffff;
+  --fn: 'DM Sans', system-ui, sans-serif;
+  --fs: 'Source Serif 4', Georgia, serif;
+  --shadow: 0 4px 24px rgba(0,0,0,.08);
+  --radius: 10px;
+  --tr: .18s ease;
+}
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box }
+html { scroll-behavior:smooth; font-size:16px }
+body {
+  font-family: var(--fn);
+  background: #eef0f4;
+  color: var(--negro);
+  min-height: 100vh;
+  padding: 24px 16px 60px;
+  line-height: 1.6;
+}
+
+/* ── WRAPPER ── */
+.wrap { max-width: 1100px; margin: 0 auto; }
+
+/* ── HEADER ── */
+.hdr {
+  background: linear-gradient(135deg, var(--rojo) 0%, var(--rojo-dk) 100%);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 24px 32px 22px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.hdr-escudo {
+  width: 52px;
+  height: 52px;
+  background: rgba(255,255,255,.15);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  flex-shrink: 0;
+  border: 2px solid rgba(255,255,255,.25);
+}
+.hdr-text h1 {
+  font-family: var(--fs);
+  font-size: 22px;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.2;
+}
+.hdr-text p {
+  font-size: 12.5px;
+  color: rgba(255,255,255,.75);
+  margin-top: 4px;
+  font-weight: 400;
+  letter-spacing: .01em;
+}
+.hdr-text p a {
+  color: rgba(255,255,255,.9);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.hdr-text p a:hover { color: #fff; }
+
+/* ── TOOLBAR ── */
+.toolbar {
+  background: var(--blanco);
+  border: 1px solid var(--borde);
+  border-top: none;
+  padding: 14px 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.ctrl-group { display:flex; flex-direction:column; gap:3px; }
+.ctrl-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--gris-m);
+}
+.year-btns {
+  display: flex;
+  gap: 4px;
+}
+.ybtn {
+  padding: 7px 16px;
+  border: 2px solid var(--borde);
+  border-radius: 7px;
+  background: var(--blanco);
+  color: var(--gris);
+  font-family: var(--fn);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--tr);
+  white-space: nowrap;
+}
+.ybtn:hover { border-color: var(--rojo); color: var(--rojo); }
+.ybtn.act {
+  background: var(--rojo);
+  border-color: var(--rojo);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(183,18,52,.3);
+}
+.export-group { display:flex; gap:8px; margin-left:auto; }
+.ebtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 7px;
+  font-family: var(--fn);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+  letter-spacing: .02em;
+  transition: all var(--tr);
+  white-space: nowrap;
+}
+.ebtn:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.ebtn.xlsx { background: #1d6f42; }
+.ebtn.csv  { background: #155d36; }
+.ebtn svg  { width:14px; height:14px; flex-shrink:0; }
+
+/* ── MAIN ── */
+.main {
+  background: var(--blanco);
+  border: 1px solid var(--borde);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  padding: 28px 32px 40px;
+}
+
+/* ── KPI STRIP ── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 30px;
+}
+.kpi {
+  background: var(--rojo-pale);
+  border: 1px solid var(--rojo-lt);
+  border-top: 3px solid var(--rojo);
+  border-radius: var(--radius);
+  padding: 16px 18px 14px;
+  transition: box-shadow var(--tr), transform var(--tr);
+}
+.kpi:hover { box-shadow: 0 4px 16px rgba(183,18,52,.1); transform: translateY(-2px); }
+.kpi-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--gris-m);
+  margin-bottom: 6px;
+}
+.kpi-val {
+  font-family: var(--fs);
+  font-size: 26px;
+  color: var(--rojo);
+  line-height: 1.1;
+  margin-bottom: 3px;
+}
+.kpi-sub { font-size: 11px; color: var(--gris-m); }
+
+/* ── SECTION TITLE ── */
+.sec-hdr {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--rojo-lt);
+  flex-wrap: wrap;
+}
+.sec-hdr h2 {
+  font-family: var(--fs);
+  font-size: 19px;
+  font-weight: 400;
+  color: var(--rojo-dk);
+}
+.sec-tag {
+  font-size: 11px;
+  color: var(--gris-m);
+  font-style: italic;
+}
+
+/* ── NOTE ── */
+.nota {
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-left: 4px solid #f59e0b;
+  border-radius: 7px;
+  padding: 9px 14px;
+  font-size: 12.5px;
+  color: #78350f;
+  margin-bottom: 22px;
+  line-height: 1.5;
+}
+
+/* ── TABLE ── */
+.tw {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+  border: 1px solid var(--borde);
+  box-shadow: 0 1px 4px rgba(0,0,0,.04);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+thead tr {
+  background: linear-gradient(135deg, var(--rojo) 0%, var(--rojo-dk) 100%);
+}
+thead th {
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+thead th.num { text-align: right; }
+thead th:hover { background: rgba(255,255,255,.12); }
+.sort-icon { margin-left:5px; opacity:.5; font-style:normal; font-size:10px; }
+.col-sorted .sort-icon { opacity:1; }
+
+tbody tr {
+  border-bottom: 1px solid var(--borde);
+  transition: background var(--tr);
+}
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--rojo-pale); }
+tbody tr:nth-child(even) { background: #fafafa; }
+tbody tr:nth-child(even):hover { background: var(--rojo-pale); }
+
+td {
+  padding: 10px 14px;
+  vertical-align: middle;
+}
+td.cargo-cell {
+  font-weight: 500;
+  color: var(--negro);
+  max-width: 380px;
+  line-height: 1.4;
+}
+td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.badge-monthly {
+  display: inline-block;
+  background: #dcfce7;
+  color: #166534;
+  border-radius: 5px;
+  padding: 2px 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.badge-annual {
+  display: inline-block;
+  background: #dbeafe;
+  color: #1e40af;
+  border-radius: 5px;
+  padding: 2px 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ── FUENTE ── */
+.fuente {
+  margin-top: 24px;
+  font-size: 12px;
+  color: var(--gris-m);
+  line-height: 1.6;
+  border-top: 1px solid var(--borde);
+  padding-top: 16px;
+}
+.fuente a { color: var(--rojo-dk); text-decoration: none; font-weight: 600; }
+.fuente a:hover { text-decoration: underline; }
+
+/* ── FOOTER ── */
+.footer {
+  text-align: center;
+  margin-top: 24px;
+  font-size: 12px;
+  color: var(--gris-m);
+}
+.footer a { color: var(--rojo-dk); text-decoration: none; font-weight: 600; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  body { padding: 12px 8px 40px; }
+  .hdr { padding: 18px 20px; }
+  .hdr-text h1 { font-size: 17px; }
+  .toolbar { padding: 12px 20px; gap:10px; }
+  .main { padding: 20px 20px 32px; }
+  .kpi-row { grid-template-columns: 1fr 1fr; }
+  .export-group { margin-left: 0; }
+}
+@media (max-width: 500px) {
+  .hdr-escudo { display: none; }
+  .kpi-row { grid-template-columns: 1fr; }
+  .year-btns { flex-wrap: wrap; }
+  .ybtn { font-size: 12px; padding: 6px 12px; }
+  .ebtn { font-size: 11px; padding: 7px 12px; }
+}
+
+/* ── ACCESSIBILITY ── */
+:focus-visible { outline: 3px solid var(--rojo); outline-offset: 2px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <div class="hdr-escudo" aria-hidden="true">🎓</div>
+    <div class="hdr-text">
+      <h1>Retribuciones por Cargos Académicos</h1>
+      <p>
+        Complemento específico por cargo académico · PDI Funcionario ·
+        <a href="https://www.ucm.es/portaldetransparencia" target="_blank" rel="noopener">Portal de Transparencia UCM</a>
+      </p>
+    </div>
+  </header>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar" role="toolbar" aria-label="Filtros y exportación">
+    <div class="ctrl-group">
+      <span class="ctrl-label">Año</span>
+      <div class="year-btns" id="year-btns" role="group" aria-label="Seleccionar año">
+        <button class="ybtn" data-year="2022" onclick="setYear(2022)">2022</button>
+        <button class="ybtn" data-year="2023" onclick="setYear(2023)">2023</button>
+        <button class="ybtn" data-year="2024" onclick="setYear(2024)">2024</button>
+        <button class="ybtn act" data-year="2025" onclick="setYear(2025)">2025</button>
+      </div>
+    </div>
+
+    <div class="export-group">
+      <button class="ebtn xlsx" onclick="exportXLSX()" aria-label="Descargar Excel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        Excel (.xlsx)
+      </button>
+      <button class="ebtn csv" onclick="exportCSV()" aria-label="Descargar CSV">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        CSV
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <main class="main" id="main-content">
+    <!-- rendered by JS -->
+  </main>
+
+  <footer class="footer">
+    <p>© Universidad Complutense de Madrid · <a href="https://www.ucm.es/portaldetransparencia" target="_blank" rel="noopener">Portal de Transparencia</a></p>
+  </footer>
+
+</div>
+
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════
+   DATOS
+══════════════════════════════════════════ */
+const CARGOS = [
+  'Rector de Universidad',
+  'Director Real Colegio Complutense de Harvard',
+  'Vicerrector y Secretario General de Universidad',
+  'Decano y Director de Facultad, E.T.S., Escuela Universitaria y Colegio Universitario',
+  'Director de Departamento Universitario',
+  'Vicedecano, Subdirector y Secretario de Facultad, E.T.S., Escuela Universitaria y Colegio Universitario, Director de Colegio Mayor',
+  'Director de Instituto Universitario, Delegado del Decano',
+  'Secretario de Departamento y Director de Sección Departamental',
+  'Secretario de Sección Departamental y Coordinador del Curso de Orientación Universitaria'
+];
+
+const DATOS = {
+  2022: {
+    subida: '3,5%',
+    fuente_fecha: 'Noviembre 2022',
+    rows: [
+      [1614.69, 19376.28],
+      [1006.40, 12076.80],
+      [729.96,  8759.52],
+      [569.16,  6829.92],
+      [411.84,  4942.08],
+      [307.14,  3685.68],
+      [245.90,  2950.80],
+      [221.41,  2656.92],
+      [160.17,  1922.04]
+    ]
+  },
+  2023: {
+    subida: '2,5%',
+    fuente_fecha: '2023',
+    rows: [
+      [1655.06, 19860.72],
+      [1031.56, 12378.72],
+      [748.21,  8978.52],
+      [583.39,  7000.68],
+      [422.14,  5065.68],
+      [314.82,  3777.84],
+      [252.05,  3024.60],
+      [226.95,  2723.40],
+      [164.17,  1970.04]
+    ]
+  },
+  2024: {
+    subida: '2%',
+    fuente_fecha: '2024',
+    rows: [
+      [1688.16, 20257.92],
+      [1052.19, 12626.28],
+      [763.17,  9158.04],
+      [595.06,  7140.72],
+      [430.58,  5166.96],
+      [321.12,  3853.44],
+      [257.09,  3085.08],
+      [231.49,  2777.88],
+      [167.45,  2009.40]
+    ]
+  },
+  2025: {
+    subida: '2,5%',
+    fuente_fecha: 'Diciembre 2025',
+    rows: [
+      [1755.27, 21063.24],
+      [1094.35, 13132.20],
+      [793.76,  9525.12],
+      [618.91,  7426.92],
+      [447.83,  5373.96],
+      [333.99,  4007.88],
+      [267.39,  3208.68],
+      [240.76,  2889.12],
+      [174.17,  2090.04]
+    ]
+  }
+};
+
+/* ══════════════════════════════════════════
+   ESTADO
+══════════════════════════════════════════ */
+let currentYear = 2025;
+let sortCol = -1;
+let sortDir = 'asc';
+
+/* ══════════════════════════════════════════
+   UTILIDADES
+══════════════════════════════════════════ */
+const fmt = n => n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+
+function getTableData() {
+  const d = DATOS[currentYear];
+  return CARGOS.map((c, i) => ({
+    cargo: c,
+    mensual: d.rows[i][0],
+    anual: d.rows[i][1]
+  }));
+}
+
+function getSortedData() {
+  let data = getTableData();
+  if (sortCol === 1) {
+    data.sort((a, b) => sortDir === 'asc' ? a.mensual - b.mensual : b.mensual - a.mensual);
+  } else if (sortCol === 2) {
+    data.sort((a, b) => sortDir === 'asc' ? a.anual - b.anual : b.anual - a.anual);
+  }
+  return data;
+}
+
+/* ══════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════ */
+function render() {
+  const d = DATOS[currentYear];
+  const data = getSortedData();
+
+  function sortIcon(col) {
+    if (sortCol !== col) return '<em class="sort-icon">⇅</em>';
+    return `<em class="sort-icon">${sortDir === 'asc' ? '▲' : '▼'}</em>`;
+  }
+  function thClass(col) {
+    return sortCol === col ? 'col-sorted' : '';
+  }
+
+  const rows = data.map(r => `
+    <tr>
+      <td class="cargo-cell">${r.cargo}</td>
+      <td class="num"><span class="badge-monthly">${fmt(r.mensual)}</span></td>
+      <td class="num"><span class="badge-annual">${fmt(r.anual)}</span></td>
+    </tr>
+  `).join('');
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-lbl">Año seleccionado</div>
+        <div class="kpi-val">${currentYear}</div>
+        <div class="kpi-sub">Subida salarial: ${d.subida}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Cargos académicos</div>
+        <div class="kpi-val">${CARGOS.length}</div>
+        <div class="kpi-sub">PDI Funcionario UCM</div>
+      </div>
+    </div>
+
+    <div class="nota">
+      <strong>📌 Nota:</strong> Los importes corresponden al complemento específico por cargo académico del
+      <strong>PDI Funcionario</strong> de la Universidad Complutense de Madrid.
+      Los valores anuales se calculan como 12 mensualidades.
+    </div>
+
+    <div class="sec-hdr">
+      <h2>Complemento Específico por Cargo Académico · ${currentYear}</h2>
+      <span class="sec-tag">${CARGOS.length} cargos · subida ${d.subida}</span>
+    </div>
+
+    <div class="tw">
+      <table aria-label="Retribuciones por cargo académico ${currentYear}">
+        <thead>
+          <tr>
+            <th scope="col" style="min-width:300px">Cargo académico</th>
+            <th scope="col" class="num ${thClass(1)}" onclick="toggleSort(1)" style="cursor:pointer;min-width:160px">
+              Importe mensual ${currentYear} (${d.subida}) ${sortIcon(1)}
+            </th>
+            <th scope="col" class="num ${thClass(2)}" onclick="toggleSort(2)" style="cursor:pointer;min-width:160px">
+              Total anual ${sortIcon(2)}
+            </th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+
+    <div class="fuente">
+      <strong>Fuente:</strong>
+      <a href="https://www.ucm.es/servicio-de-coordinacion,-nominas-y-seguros-sociales" target="_blank" rel="noopener">
+        Servicio de Coordinación, Nóminas y Seguros Sociales – UCM
+      </a>
+      &nbsp;·&nbsp;
+      Vicegerencia de Recursos Humanos
+      &nbsp;·&nbsp;
+      Fecha de actualización de los datos: <strong>8 de abril de 2025</strong>
+      &nbsp;·&nbsp;
+      Datos fuente: ${d.fuente_fecha}
+    </div>
+  `;
+}
+
+function setYear(y) {
+  currentYear = y;
+  sortCol = -1;
+  sortDir = 'asc';
+  document.querySelectorAll('.ybtn').forEach(b => {
+    b.classList.toggle('act', +b.dataset.year === y);
+  });
+  render();
+}
+
+function toggleSort(col) {
+  if (sortCol === col) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortCol = col;
+    sortDir = 'asc';
+  }
+  render();
+}
+
+/* ══════════════════════════════════════════
+   EXPORTACIÓN
+══════════════════════════════════════════ */
+function buildExportData(year) {
+  const d = DATOS[year];
+  const rows = [
+    ['Universidad Complutense de Madrid — Retribuciones por Cargos Académicos'],
+    [`Fuente: Servicio de Coordinación, Nóminas y Seguros Sociales · Vicegerencia de RRHH`],
+    [`Año: ${year} · Subida salarial: ${d.subida} · Datos a: ${d.fuente_fecha}`],
+    ['Fecha de actualización del portal: 8 de abril de 2025'],
+    [],
+    [`Cargo académico`, `Importe mensual ${year} (${d.subida})`, `Total anual`]
+  ];
+  CARGOS.forEach((c, i) => {
+    rows.push([c, d.rows[i][0], d.rows[i][1]]);
+  });
+  return rows;
+}
+
+function exportXLSX() {
+  const rows = buildExportData(currentYear);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!merges'] = [
+    {s:{r:0,c:0},e:{r:0,c:2}},
+    {s:{r:1,c:0},e:{r:1,c:2}},
+    {s:{r:2,c:0},e:{r:2,c:2}},
+    {s:{r:3,c:0},e:{r:3,c:2}}
+  ];
+  ws['!cols'] = [{wch:65},{wch:30},{wch:20}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, `Retribuciones ${currentYear}`);
+  XLSX.writeFile(wb, `UCM_Retribuciones_Cargos_Academicos_${currentYear}.xlsx`);
+}
+
+function exportCSV() {
+  const rows = buildExportData(currentYear);
+  const csv = 'sep=;\r\n' + rows.map(r =>
+    r.map(c => {
+      const s = c == null ? '' : String(c);
+      return s.includes(';') || s.includes('"') ? `"${s.replace(/"/g,'""')}"` : s;
+    }).join(';')
+  ).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8;'}));
+  a.download = `UCM_Retribuciones_Cargos_Academicos_${currentYear}.csv`;
+  a.click();
+}
+
+/* ══════════════════════════════════════════
+   INICIO
+══════════════════════════════════════════ */
+render();
+</script>
+</body>
+</html>
